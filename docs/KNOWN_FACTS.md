@@ -11,15 +11,37 @@ rebuild, readable with `git show rewrite-v1-archive:<path>`.
 - **Sensor board:** a custom PCB with an ESP32-C3, rigidly mounted at the centre of the main board
   as a hat. It only takes power from the drone: there is no data link to the flight controller
   (not enough pins), so motor commands were **not** recorded.
-- **IMU:** 6 channels (3 accelerometer, 3 gyroscope) at 416 Hz nominal. CSV values are already in
-  m/s² and rad/s.
-  - The accelerometer range is ±16 g (156.8 m/s²). Acc_X hits it in 0.12 % of samples (0.28 % at
-    most in one recording), Y and Z never do. Clipping adds harmonics the drone isn't making.
-  - The gyroscope never clips: 29 rad/s at most, against a 40 rad/s limit.
-- **Microphone:** 16 kHz, WAV.
-- **Link:** TCP over WiFi to a laptop.
 - **Flights:** inside a cage of about 2.5 m³, flown around the whole space in every condition,
   healthy and damaged alike. The flights are manoeuvring flights, not hovering.
+
+### The measurement chain (firmware in `microcontroller-firmware/`, untracked)
+The whole chain is ours (firmware, receiver, flights), so it can be fixed and the measurements
+repeated.
+1. **IMU:** an ST LSM6DS-series chip (the driver says "LSM6DS series"; the exact part number is
+   not confirmed), read over SPI on every gyroscope data-ready interrupt.
+   - Configured in `src/imu_driver.c`: accelerometer 416 Hz, ±16 g (`CTRL1_XL = 0x64`);
+     gyroscope 416 Hz, ±2000 °/s (`CTRL2_G = 0x6C`); block data update on.
+   - 6 channels as int16. The receiver converts them to m/s² and rad/s.
+   - **Clipping:** the accelerometer saturates at 156.8 m/s². Acc_X hits it in 0.12 % of samples
+     (0.28 % at most in one recording), Y and Z never do. Clipping adds harmonics the drone isn't
+     making. The gyroscope never clips: 29 rad/s at most, against ≈ 40 rad/s where the int16
+     scale saturates.
+   - **Not verified:** how the chip's internal filtering treats vibration above 208 Hz (half the
+     sampling rate), i.e. whether it aliases into the band we analyse.
+2. **Microphone:** a TDK InvenSense ICS-43434 MEMS microphone on I2S (24-bit samples in 32-bit
+   frames), 16 kHz, one channel. The WAV files are 16-bit mono.
+3. **Packets:**
+   - The ESP32-C3 runs a TCP server (port 8080). IMU packets (header `0xBB`) carry 20 samples
+     each; audio packets (header `0xAA`) carry 256 samples (16 ms). Each has its own sequence number.
+   - Samples are queued *before* they are numbered, which hides data loss (§3.2).
+4. **Receiver:** a Python script on the laptop, writing one WAV and one CSV per flight. CSV
+   columns: `Packet_ID`, `Rx_Time_Sec` (laptop receive time, one value per packet), `Acc_X`,
+   `Acc_Y`, `Acc_Z`, `Gyro_X`, `Gyro_Y`, `Gyro_Z`.
+   - **The script that wrote the dataset is not in the repo.** `microcontroller-firmware/test.py`
+     is an older test receiver: it writes only the 6 sensor columns and no WAV.
+   - [FILL: where the real receiver script is.]
+5. **Sensor timing:** the IMU and microphone are sampled independently; there is no shared clock
+   and no sync marker in the files. Alignment has to be estimated afterwards (§3.3).
 
 ## 2. The recordings (`data/manifest.csv`)
 - **24 recordings in two campaigns** (recording days):
