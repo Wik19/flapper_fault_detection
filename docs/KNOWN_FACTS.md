@@ -11,8 +11,11 @@ rebuild, readable with `git show rewrite-v1-archive:<path>`.
 - **Sensor board:** a custom PCB with an ESP32-C3, rigidly mounted at the centre of the main board
   as a hat. It only takes power from the drone: there is no data link to the flight controller
   (not enough pins), so motor commands were **not** recorded.
-- **Flights:** inside a cage of about 2.5 m³, flown around the whole space in every condition,
-  healthy and damaged alike. The flights are manoeuvring flights, not hovering.
+- **Flights:** inside a walk-in cage of about 3 × 3 × 3 m (floor to ceiling), flown around the
+  whole space in every condition, healthy and damaged alike. The flights are manoeuvring
+  flights, not hovering.
+- **Motion capture:** the cage has an OptiTrack system. With a marker hat on, the drone flies
+  the trajectories it is commanded. Whether it was used for the existing recordings is not known.
 
 ### The measurement chain (firmware in `microcontroller-firmware/`, untracked)
 The whole chain is ours (firmware, receiver, flights), so it can be fixed and the measurements
