@@ -34,12 +34,24 @@ repeated.
    - The ESP32-C3 runs a TCP server (port 8080). IMU packets (header `0xBB`) carry 20 samples
      each; audio packets (header `0xAA`) carry 256 samples (16 ms). Each has its own sequence number.
    - Samples are queued *before* they are numbered, which hides data loss (§3.2).
-4. **Receiver:** a Python script on the laptop, writing one WAV and one CSV per flight. CSV
-   columns: `Packet_ID`, `Rx_Time_Sec` (laptop receive time, one value per packet), `Acc_X`,
-   `Acc_Y`, `Acc_Z`, `Gyro_X`, `Gyro_Y`, `Gyro_Z`.
-   - **The script that wrote the dataset is not in the repo.** `microcontroller-firmware/test.py`
-     is an older test receiver: it writes only the 6 sensor columns and no WAV.
-   - [FILL: where the real receiver script is.]
+4. **Receiver:** `main.py`, outside this repo: `~/Documents/uni/thesis/thesis_data/main.py`, with
+   an identical copy in `~/Documents/projects/WAVe/project-WAVe-dual_sensor_capture/data-processing/`.
+   It writes one CSV and one WAV per flight.
+   - CSV columns: `Packet_ID`, `Rx_Time_Sec`, `Acc_X`, `Acc_Y`, `Acc_Z`, `Gyro_X`, `Gyro_Y`,
+     `Gyro_Z`. `Rx_Time_Sec` is the laptop time, in seconds since recording started, when the
+     packet's header byte arrived: one value per packet.
+   - **Every WAV is peak-normalised.** The receiver takes the 32-bit I2S samples, subtracts the
+     recording's mean, divides by the largest absolute value, and saves int16. The scale factor
+     is not stored.
+     - Checked on the files: 19 of 24 WAVs peak at exactly 32767. The other 5 are crops (`H1S5`,
+       `H1S9`, `H1S10`, both `tear_n_hole2` crops), whose peak was in the part removed as
+       "disturbance".
+     - **Consequence:** loudness can't be compared between recordings. Spectral shape and ratios
+       within a recording can.
+     - The gain is set by each flight's loudest moment. If that differs between healthy and
+       damaged flights, it is a possible confound, like the gaps.
+   - `microcontroller-firmware/test.py` and `test_collection.py` (repo root, untracked) are older
+     test receivers that were not used for the dataset.
 5. **Sensor timing:** the IMU and microphone are sampled independently; there is no shared clock
    and no sync marker in the files. Alignment has to be estimated afterwards (§3.3).
 
