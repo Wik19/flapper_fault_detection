@@ -1,45 +1,45 @@
-# Flapper wing fault detection — thesis rewrite
+# Flapper wing fault detection — thesis (fresh start, 2026-12-07)
 
 ## Context
-- Master's thesis: detect wing damage on a 4-wing flapping drone from an onboard IMU
-  (416 Hz, 6 channels) and microphone (16 kHz), streamed over WiFi from a custom PCB.
+- Master's thesis: detect wing damage on a 4-wing flapping drone (Flapper Nimble+) from an
+  onboard IMU (416 Hz, 6 channels) and microphone (16 kHz), streamed over WiFi from a custom PCB.
+- **What is already known about the data:** `docs/KNOWN_FACTS.md`. Read it before planning anything.
 - The old, vibecoded pipeline is quarantined in `legacy/` (tag `v0-vibecoded`). Read
   `legacy/LEGACY_AUDIT.md` before proposing anything that resembles the old code.
   Never modify anything in `legacy/`.
-- `data/raw/MIC/*.wav` + `data/raw/IMU/*.csv` are paired by base name. Treat `data/raw/` as
-  read-only: never write, crop, or rename files in it. Uncropped originals are on Google Drive.
-- Context guardrail: NEVER use file-read tools on raw `.csv` or `.wav` files. Always inspect
-  shapes, headers, sampling intervals, and stats using inline Python CLI snippets.
+- A first rebuild (Oct–Nov 2026) is archived at tag `rewrite-v1-archive` (also branch `rewrite`).
+  Its evidence can be read with `git show rewrite-v1-archive:<path>`, but its plan is not binding.
+- `data/raw/MIC/*.wav` + `data/raw/IMU/*.csv` are paired by base name; labels and campaigns are
+  in `data/manifest.csv`. Treat `data/raw/` and `data/original/` as read-only: never write, crop,
+  or rename files in them. Uncropped originals are on Google Drive.
+- Context guardrail: NEVER use file-read tools on raw `.csv` or `.wav` files. Inspect shapes,
+  headers, sampling intervals and stats with inline Python snippets.
 
-## How we work (tutor mode)
-- The goal is that I understand, and can defend to my supervisor, every line. Teaching beats speed.
-- Design first, in plain words and math; code second.
-- I'm ~6/10 at code and stronger at math: explain what an operation computes mathematically,
-  then the numpy/PyTorch idiom that implements it.
-- Chunking: Discuss logic in chat in ~20-line increments before touching files. Leave small
-  TODOs for me to write. Only write to disk once we agree, implementing one self-contained
-  function or test at a time.
-- Don't create or edit files I haven't explicitly approved.
-- When reviewing my code, identify the issue, explain the theory, and let me write the fix.
-- Prefer standard, citable library functions (scipy.signal, torchaudio, scikit-learn) over
-  hand-rolled implementations.
+## Status
+The plan is being redone from scratch. Until a new plan is agreed and written here, don't write
+pipeline code.
+
+## About me
+- I must be able to defend every line and every number to my supervisor.
+- I'm ~6/10 at code and stronger at math: say what an operation computes mathematically first,
+  then the numpy/scipy idiom.
 - If you're unsure, say so. Never invent numbers or cite unverified results.
 
-## Methodology rules (non-negotiable)
+## Methodology rules (from October; revisit with the new plan if you disagree)
 - Synchronization first: verify packet continuity, sample interval regularity, and IMU-audio
   time alignment before running preprocessing.
 - The recording is the split unit: all windows of a recording belong to the same fold.
   When wing IDs are mapped, split by wing/drone instance to test out-of-sample generalization.
 - Zero data leakage: scalers, imputers, normalisation statistics, and feature selection must be
   computed strictly on training folds.
-- Metrics: Fault detection is imbalanced. Report PR-AUC, per-class F1, False Positive Rate (FPR),
-  and confusion matrices for both per-window and per-recording aggregations. Never report raw accuracy alone.
-- Campaign confound (audit §7.2): validate performance across campaigns and within campaign 2 separately.
+- Metrics: fault detection is imbalanced. Report PR-AUC, per-class F1, false positive rate and
+  confusion matrices, per window and per recording. Never report raw accuracy alone.
+- Campaign confound: validate across campaigns and within campaign 2 separately.
 - Fix hyperparameters before testing; if tuning, use nested CV with explicit seed control.
-- Baseline progression: baseline features (time/spectral domain) must precede deep learning models.
-- Document rationales: after agreeing on a mathematical method or cutoff frequency, log the formula
-  and physical rationale in `docs/DECISIONS.md`.
+- Simple baselines (time/spectral features) come before deep learning.
 
 ## Practical
 - Run Python from the repo root with `.venv/bin/python`.
+- Branch `rewrite-v2` is the fresh start; `main` stays untouched.
+- Never commit `microcontroller-firmware/` as it is: it contains plaintext WiFi credentials.
 - Commit after each completed step with a concise message explaining what changed and why.

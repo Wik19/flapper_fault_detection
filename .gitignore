@@ -1,5 +1,8 @@
 .venv/
-data/
+data/*
+!data/manifest.csv
 models/
 results/
 __pycache__/
+.pytest_cache/
+literature/papers/
